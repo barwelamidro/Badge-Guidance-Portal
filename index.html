@@ -897,12 +897,13 @@
                     const cleanIpKey = 'ip_' + ip.replace(/[^a-zA-Z0-9]/g, '_');
                     const usDateISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
                     const todayDateKey = 'day_us_' + usDateISO.replace(/-/g, '_');
-                    // 2. Cloud Counting - GITHUB PAGES COMPATIBLE (No PHP required)
+                    // 2. Cloud Counting - ULTIMATE BYPASS (Extreme Anti-Cache)
                     const fetchCount = async (key) => {
                         try {
-                            // Use permanent API, CORS-free, 100% compatible with Github Pages
+                            // Generate random timestamp to bypass all browser and ISP caching layers
+                            const antiCache = new Date().getTime() + Math.random().toString(36).substring(7);
                             const res = await Promise.race([
-                                fetch(`https://api.counterapi.dev/v1/s2_github_secure/${key}/up`, {
+                                fetch(`https://api.counterapi.dev/v1/s2_github_bypassed/${key}/up?_ignore=${antiCache}`, {
                                     cache: 'no-store'
                                 }),
                                 new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 2000))
