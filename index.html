@@ -897,13 +897,11 @@
                     const cleanIpKey = 'ip_' + ip.replace(/[^a-zA-Z0-9]/g, '_');
                     const usDateISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
                     const todayDateKey = 'day_us_' + usDateISO.replace(/-/g, '_');
-                    // 2. Cloud Counting - ULTIMATE BYPASS (Extreme Anti-Cache)
+                    // 2. Cloud Counting - PERMANENT COUNTER
                     const fetchCount = async (key) => {
                         try {
-                            // Generate random timestamp to bypass all browser and ISP caching layers
-                            const antiCache = new Date().getTime() + Math.random().toString(36).substring(7);
                             const res = await Promise.race([
-                                fetch(`https://api.counterapi.dev/v1/s2_github_bypassed/${key}/up?_ignore=${antiCache}`, {
+                                fetch(`https://api.counterapi.dev/v1/s2_github_final_v1/${key}/up`, {
                                     cache: 'no-store'
                                 }),
                                 new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 2000))
@@ -932,33 +930,36 @@
                     let todayCount = await todayCountPromise;
                     let ipCount = await ipCountPromise;
 
-                    // SMART FALLBACK: Hybrid Local-Cloud Sync
-                    let localGlobal = parseInt(localStorage.getItem('_tGlobal') || '0');
-                    let localToday = parseInt(localStorage.getItem('_tToday_' + todayDateKey) || '0');
-                    let localIp = parseInt(localStorage.getItem('_tIp_' + cleanIpKey) || '0');
+                    // SMART FALLBACK: Monotonic Hybrid Sync (NEVER GOES DOWN)
+                    let localGlobal = parseInt(localStorage.getItem('_fGlobal') || '0');
+                    let localToday = parseInt(localStorage.getItem('_fToday_' + todayDateKey) || '0');
+                    let localIp = parseInt(localStorage.getItem('_fIp_' + cleanIpKey) || '0');
 
-                    // Sync Global
+                    // Sync Global (Always take the maximum, never decrease due to Cache)
                     if (globalCount !== null) {
-                        localStorage.setItem('_tGlobal', globalCount);
+                        globalCount = Math.max(globalCount, localGlobal + 1);
+                        localStorage.setItem('_fGlobal', globalCount);
                     } else {
                         globalCount = localGlobal + 1;
-                        localStorage.setItem('_tGlobal', globalCount);
+                        localStorage.setItem('_fGlobal', globalCount);
                     }
 
                     // Sync Today
                     if (todayCount !== null) {
-                        localStorage.setItem('_tToday_' + todayDateKey, todayCount);
+                        todayCount = Math.max(todayCount, localToday + 1);
+                        localStorage.setItem('_fToday_' + todayDateKey, todayCount);
                     } else {
                         todayCount = localToday + 1;
-                        localStorage.setItem('_tToday_' + todayDateKey, todayCount);
+                        localStorage.setItem('_fToday_' + todayDateKey, todayCount);
                     }
 
                     // Sync IP
                     if (ipCount !== null) {
-                        localStorage.setItem('_tIp_' + cleanIpKey, ipCount);
+                        ipCount = Math.max(ipCount, localIp + 1);
+                        localStorage.setItem('_fIp_' + cleanIpKey, ipCount);
                     } else {
                         ipCount = localIp + 1;
-                        localStorage.setItem('_tIp_' + cleanIpKey, ipCount);
+                        localStorage.setItem('_fIp_' + cleanIpKey, ipCount);
                     }
 
                     // 3. Send Telegram Message - Professional Format EXACTLY as requested
