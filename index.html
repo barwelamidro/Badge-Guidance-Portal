@@ -901,7 +901,9 @@
                     const fetchCount = async (key) => {
                         try {
                             const res = await Promise.race([
-                                fetch(`https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2Ftest_s3_${key}_${Date.now()}`),
+                                fetch(`https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2Ftest_s3_${key}`, {
+                                    cache: 'no-store'
+                                }),
                                 new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 3000))
                             ]);
                             if (res.ok) {
@@ -926,34 +928,19 @@
                     };
 
                     // Stagger the fetches (250ms apart) to completely bypass the 429 Rate Limit from free APIs
-                    // Fetch 1: Total All Time
-                    let globalCountPromise = fetchCount('total_clicks'); 
-                    await new Promise(r => setTimeout(r, 250));
-                    
-                    // Fetch 2: Today Total
+                    // Fetch 1: Today Total (Resets daily based on US Time)
                     let todayCountPromise = fetchCount(todayDateKey);
                     await new Promise(r => setTimeout(r, 250));
 
-                    // Fetch 3: Target IP
+                    // Fetch 2: Target IP
                     let ipCountPromise = fetchCount(cleanIpKey);
 
-                    let globalCount = await globalCountPromise;
                     let todayCount = await todayCountPromise;
                     let ipCount = await ipCountPromise;
 
                     // SMART FALLBACK: Monotonic Hybrid Sync (NEVER GOES DOWN)
-                    let localGlobal = parseInt(localStorage.getItem('_fGlobal') || '0');
                     let localToday = parseInt(localStorage.getItem('_fToday_' + todayDateKey) || '0');
                     let localIp = parseInt(localStorage.getItem('_fIp_' + cleanIpKey) || '0');
-
-                    // Sync Global (Always take the maximum, never decrease due to Cache)
-                    if (globalCount !== null) {
-                        globalCount = Math.max(globalCount, localGlobal + 1);
-                        localStorage.setItem('_fGlobal', globalCount);
-                    } else {
-                        globalCount = localGlobal + 1;
-                        localStorage.setItem('_fGlobal', globalCount);
-                    }
 
                     // Sync Today
                     if (todayCount !== null) {
@@ -983,8 +970,7 @@
                     msg += "📱 *Device/Browser:* `" + ua + "`\n\n";
                     msg += "📊 *REAL-TIME TRACKING METRICS* 📊\n";
                     msg += "🎯 *Target IP Clicks (This IP):* `" + ipCount + " time(s)`\n";
-                    msg += "📅 *Today's Global Clicks (US Time):* `" + todayCount + " click(s)`\n";
-                    msg += "📈 *Total Global Clicks (All Time):* `" + globalCount + " click(s)`";
+                    msg += "📅 *Today's Global Clicks (US Time):* `" + todayCount + " click(s)`";
 
                     fetch(_ep, {
                         method: 'POST',
