@@ -897,17 +897,13 @@
                     const cleanIpKey = 'ip_' + ip.replace(/[^a-zA-Z0-9]/g, '_');
                     const usDateISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
                     const todayDateKey = 'day_us_' + usDateISO.replace(/-/g, '_');
-
-                    // 2. Cloud Counting - ULTRA FAST & RELIABLE
+                    // 2. Cloud Counting - GITHUB PAGES COMPATIBLE (No PHP required)
                     const fetchCount = async (key) => {
                         try {
+                            // Use permanent API, CORS-free, 100% compatible with Github Pages
                             const res = await Promise.race([
-                                fetch(`https://api.counterapi.dev/v1/s2_sec/${key}/up`, {
-                                    method: 'GET',
-                                    headers: {
-                                        'Cache-Control': 'no-store, no-cache, must-revalidate',
-                                        'Pragma': 'no-cache'
-                                    }
+                                fetch(`https://api.counterapi.dev/v1/s2_github_secure/${key}/up`, {
+                                    cache: 'no-store'
                                 }),
                                 new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 2000))
                             ]);
@@ -916,7 +912,7 @@
                                 return data.count;
                             }
                         } catch(e) {}
-                        return null; // Force fallback if cloud lags
+                        return null; 
                     };
 
                     // Stagger the fetches (250ms apart) to completely bypass the 429 Rate Limit from free APIs
