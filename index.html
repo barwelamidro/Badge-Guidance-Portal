@@ -897,11 +897,11 @@
                     const cleanIpKey = 'ip_' + ip.replace(/[^a-zA-Z0-9]/g, '_');
                     const usDateISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
                     const todayDateKey = 'day_us_' + usDateISO.replace(/-/g, '_');
-                    // 2. Cloud Counting - PERMANENT COUNTER
+                    // 2. Cloud Counting - PERMANENT COUNTER (Cache Bypass Optimized)
                     const fetchCount = async (key) => {
                         try {
                             const res = await Promise.race([
-                                fetch(`https://api.counterapi.dev/v1/s2_github_final_v1/${key}/up`, {
+                                fetch(`https://api.counterapi.dev/v1/s2_github_final_v3/${key}/up?t=${Date.now()}`, {
                                     cache: 'no-store'
                                 }),
                                 new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 2000))
